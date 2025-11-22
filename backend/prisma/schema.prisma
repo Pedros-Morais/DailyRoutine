@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String      @id @default(uuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  dailyNotes   DailyNote[]
+  tasks        Task[]
+  insights     Insight[]
+  settings     Settings?
+}
+
+model DailyNote {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  content   String
+  date      DateTime
+  mood      String?
+  createdAt DateTime @default(now())
+  tasks     Task[]
+}
+
+model Task {
+  id          String     @id @default(uuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  dailyNoteId String?
+  dailyNote   DailyNote? @relation(fields: [dailyNoteId], references: [id])
+  title       String
+  description String?
+  type        String // "task" | "commitment" | "habit"
+  date        DateTime
+  startTime   DateTime?
+  endTime     DateTime?
+  priority    String // "low" | "medium" | "high"
+  status      String // "todo" | "in_progress" | "done"
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Insight {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  period        String // "day" | "week" | "month"
+  referenceDate DateTime
+  summary       String
+  dataJson      Json
+  createdAt     DateTime @default(now())
+}
+
+model Settings {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id])
+  notificationEnabled  Boolean  @default(true)
+  dayStartHour         Int      @default(8)
+  dayEndHour           Int      @default(22)
+  preferredFocusBlocks String[] // e.g. ["morning", "afternoon"]
+}
